@@ -100,6 +100,7 @@ jobs:
 
   packed-cli:
     name: Packed CLI (Node ${{ matrix.node }})
+    # The packed CLI smoke does not require the native sandbox.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
