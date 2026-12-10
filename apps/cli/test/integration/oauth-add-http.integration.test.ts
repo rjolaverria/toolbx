@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
 
 import {
+  CREDENTIAL_LOCK_DIR_ENV,
   createNoopLogger,
   DEFAULT_CONFIG,
   InMemoryTokenStore,
@@ -13,7 +14,7 @@ import {
   type RunOAuthLoginResult,
   type TokenStore,
 } from '@toolbx/core';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   runAddHttp,
@@ -39,6 +40,7 @@ const oauthServers: FakeOAuthServer[] = [];
 const closers: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   while (closers.length > 0) {
     await closers.pop()?.();
   }
@@ -59,6 +61,8 @@ async function fakeOAuthServer(): Promise<FakeOAuthServer> {
 async function tempConfig(): Promise<TempConfigHandle> {
   const handle = await makeTempConfig(DEFAULT_CONFIG);
   tempConfigs.push(handle);
+  // The in-memory token store still uses real filesystem credential locks.
+  vi.stubEnv(CREDENTIAL_LOCK_DIR_ENV, handle.dir);
   return handle;
 }
 
