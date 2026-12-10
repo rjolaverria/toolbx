@@ -7,10 +7,8 @@
 //
 // A second copy is spawned by the upstream session each time it retries, so
 // the recovery side of the test simply waits for `status = connected` again.
-
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { Server } from '@modelcontextprotocol/server';
 
 const server = new Server(
   { name: 'fake-crashable-server', version: '0.0.0' },
@@ -34,9 +32,9 @@ const tools = [
   },
 ];
 
-server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }));
+server.setRequestHandler('tools/list', () => ({ tools }));
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
+server.setRequestHandler('tools/call', async (request) => {
   const { name, arguments: args = {} } = request.params;
   switch (name) {
     case 'echo': {

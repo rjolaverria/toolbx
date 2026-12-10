@@ -6,9 +6,7 @@
 // The fixture upstream is `http-echo-server.mjs` from M1-02, run in-process
 // so the test never touches the network beyond loopback.
 
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { loadConfig } from '@toolbx/core';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -133,7 +131,7 @@ describe('end-to-end CLI lifecycle (HTTP downstream + HTTP upstream)', () => {
       { capabilities: {} },
     );
     activeClients.add(client);
-    await client.connect(new StreamableHTTPClientTransport(url) as Transport);
+    await client.connect(new StreamableHTTPClientTransport(url));
 
     expect(client.getServerVersion()?.name).toBe('toolbx');
 

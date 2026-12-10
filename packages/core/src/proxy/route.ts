@@ -1,5 +1,4 @@
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-
+import { ProtocolError, SdkError, SdkErrorCode } from '@modelcontextprotocol/client';
 import { parseExposedName, type NamespaceOptions } from '../namespace/index.js';
 import type { ServerStatus } from '../server-status/types.js';
 
@@ -99,16 +98,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// `McpError.code` is typed as `number` while `ErrorCode.RequestTimeout` is an
-// enum member, so a direct `===` trips `no-unsafe-enum-comparison`. Bind it
-// to a typed numeric alias so the comparison stays number↔number.
-const REQUEST_TIMEOUT_CODE: number = ErrorCode.RequestTimeout;
-
 function isUpstreamTimeoutError(err: unknown): boolean {
   return (
     err instanceof Error &&
     (err.name === 'UpstreamCallToolTimeoutError' ||
-      (err instanceof McpError && err.code === REQUEST_TIMEOUT_CODE))
+      (err instanceof SdkError && err.code === SdkErrorCode.RequestTimeout))
   );
 }
 
@@ -134,7 +128,7 @@ function describeUpstreamError(
       message: err instanceof Error ? err.message : String(err),
     };
   }
-  if (err instanceof McpError) {
+  if (err instanceof ProtocolError) {
     const base: RouteUpstreamError = {
       code: 'upstream',
       server,

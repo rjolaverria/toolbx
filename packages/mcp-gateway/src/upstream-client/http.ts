@@ -1,12 +1,10 @@
-import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import {
-  ErrorCode,
-  McpError,
-  ToolListChangedNotificationSchema,
-} from '@modelcontextprotocol/sdk/types.js';
-
+  UnauthorizedError,
+  Client,
+  StreamableHTTPClientTransport,
+  SdkError,
+  SdkErrorCode,
+} from '@modelcontextprotocol/client';
 import {
   CredentialChangedDuringRefreshError,
   SuppressedRedirectError,
@@ -38,11 +36,6 @@ const TOOLBX_UPSTREAM_CLIENT_NAME = 'toolbx-upstream-client';
 
 const DEFAULT_CALL_TOOL_TIMEOUT_MS = 60_000;
 const DEFAULT_CONNECT_TIMEOUT_MS = 30_000;
-
-const REQUEST_TIMEOUT_ERROR_CODE: number = ErrorCode.RequestTimeout;
-function isRequestTimeoutCode(code: number): boolean {
-  return code === REQUEST_TIMEOUT_ERROR_CODE;
-}
 
 export interface CreateHttpUpstreamClientDeps {
   logger: Logger;
@@ -256,10 +249,10 @@ export function createHttpUpstreamClient(
 
     const localClient = new Client(
       { name: TOOLBX_UPSTREAM_CLIENT_NAME, version: getToolbxVersion() },
-      { capabilities: {} },
+      { capabilities: {}, versionNegotiation: { mode: 'legacy' } },
     );
 
-    localClient.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+    localClient.setNotificationHandler('notifications/tools/list_changed', () => {
       emit('tools_list_changed');
     });
 
@@ -388,14 +381,13 @@ export function createHttpUpstreamClient(
     try {
       return await c.callTool(
         { name, ...(args !== undefined ? { arguments: args } : {}) },
-        undefined,
         {
           timeout: timeoutMs,
           ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
         },
       );
     } catch (error) {
-      if (error instanceof McpError && isRequestTimeoutCode(error.code)) {
+      if (error instanceof SdkError && error.code === SdkErrorCode.RequestTimeout) {
         throw new UpstreamCallToolTimeoutError(name, timeoutMs, serverName, { cause: error });
       }
       const authError = await classifyOAuthFailure(error);

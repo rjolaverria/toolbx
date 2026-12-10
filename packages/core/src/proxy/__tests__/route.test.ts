@@ -1,5 +1,5 @@
-import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
+import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/client';
+import type { CallToolResult, Tool } from '@modelcontextprotocol/client';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { NamespaceOptions } from '../../namespace/index.js';
@@ -307,7 +307,7 @@ describe('routeToolCall', () => {
   it('preserves the McpError code and data in the upstream_error payload', async () => {
     const jiraEntry = entry('jira', 'search');
     const registry = makeRegistry([jiraEntry]);
-    const mcpErr = new McpError(ErrorCode.InvalidParams, 'bad jql', { field: 'jql' });
+    const mcpErr = new ProtocolError(ProtocolErrorCode.InvalidParams, 'bad jql', { field: 'jql' });
     const jira = makeSession({ throwValue: mcpErr });
 
     const result = await routeToolCall({
@@ -325,7 +325,7 @@ describe('routeToolCall', () => {
       expect(result.error.tool).toBe('search');
       expect(result.error.message).toContain('bad jql');
       if (result.error.code === 'upstream') {
-        expect(result.error.upstreamCode).toBe(ErrorCode.InvalidParams);
+        expect(result.error.upstreamCode).toBe(ProtocolErrorCode.InvalidParams);
         expect(result.error.upstreamData).toEqual({ field: 'jql' });
       }
     }

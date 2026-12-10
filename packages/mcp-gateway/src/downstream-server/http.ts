@@ -6,10 +6,9 @@ import {
   type ServerResponse,
 } from 'node:http';
 
-import type { Server as McpServer } from '@modelcontextprotocol/sdk/server/index.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
+import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
+import { isInitializeRequest } from '@modelcontextprotocol/server';
+import type { Server as McpServer } from '@modelcontextprotocol/server';
 import { CONTROL_PLANE_HEADER, isControlPlaneConnection } from '@toolbx/core';
 
 import { buildToolbxMcpServer } from './server.js';
@@ -32,7 +31,7 @@ type LifecycleState = 'idle' | 'starting' | 'started' | 'stopping' | 'stopped';
 
 interface HttpSessionEntry {
   server: McpServer;
-  transport: StreamableHTTPServerTransport;
+  transport: NodeStreamableHTTPServerTransport;
 }
 
 export function createDownstreamHttpServer(
@@ -193,7 +192,7 @@ export function createDownstreamHttpServer(
     // keeps the Toolbx-level DownstreamSession.id and the MCP transport
     // session id identical.
     const sessionId = sessionIdGenerator();
-    const transport = new StreamableHTTPServerTransport({
+    const transport = new NodeStreamableHTTPServerTransport({
       sessionIdGenerator: () => sessionId,
       onsessioninitialized: (id) => {
         sessions.set(id, session);
@@ -281,12 +280,8 @@ export function createDownstreamHttpServer(
       );
       const session = createHttpSession(registerHandlers, controlPlane);
       try {
-        // The SDK declares `StreamableHTTPServerTransport.onclose` as a
-        // getter/setter typed `(() => void) | undefined`, which under
-        // `exactOptionalPropertyTypes` doesn't unify with the `Transport`
-        // interface's optional `onclose?: () => void`. The cast bridges
-        // those equivalent shapes.
-        await session.server.connect(session.transport as Transport);
+        // The connected transport stays sessionful for the 2025 wire protocol.
+        await session.server.connect(session.transport);
       } catch (error) {
         pendingSessions.delete(session);
         log.warn({ err: error }, 'failed to connect MCP server to new session transport');

@@ -1,4 +1,4 @@
-import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult, Tool } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
 
 import { createBootstrapToolRegistry, type BootstrapTool } from '../registry.js';

@@ -1,5 +1,4 @@
-import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
-
+import { auth, validateAuthorizationResponseIssuer } from '@modelcontextprotocol/client';
 import type { Logger } from '../logging/logger.js';
 import { startCallbackServer, type CallbackServer } from './oauth-callback-server.js';
 import { SuppressedRedirectError, ToolbxOAuthProvider } from './oauth-provider.js';
@@ -145,7 +144,14 @@ export async function runOAuthLogin(input: RunOAuthLoginInput): Promise<RunOAuth
     if (!state) {
       return { kind: 'failed', reason: 'authorization URL missing state parameter' };
     }
-    const codePromise = callback.waitForCode(state);
+    const metadata = provider.discoveryState()?.authorizationServerMetadata;
+    const codePromise = callback.waitForCode(state, (iss) =>
+      validateAuthorizationResponseIssuer({
+        iss,
+        expectedIssuer: metadata?.issuer,
+        issParameterSupported: metadata?.authorization_response_iss_parameter_supported === true,
+      }),
+    );
     // Attach a no-op rejection handler immediately. If cancellation wins before
     // we await `codePromise` (e.g. abort during openBrowser), the `finally`
     // block calls `callback.close()` which rejects this promise — without this
@@ -185,19 +191,18 @@ export async function runOAuthLogin(input: RunOAuthLoginInput): Promise<RunOAuth
     if (settled instanceof Error) {
       return { kind: 'failed', reason: `failed to open browser: ${settled.message}` };
     }
-    const { code } = settled;
+    const { code, iss } = settled;
 
     // Complete the exchange via the SDK by feeding it the code. saveTokens runs
     // inside this call — the single commit point for the StoredOAuthRecord.
-    // Thread resourceMetadataUrl through here as well: the provider does not
-    // cache SDK discovery state, so this call rediscovers from scratch. Without
-    // the metadata URL it would fall back to origin-based discovery and could
-    // target the wrong token endpoint for servers whose authorization server is
-    // only advertised through the resource metadata.
+    // The cached discovery state binds this exchange to the issuer from the
+    // first auth() call. Pass the callback issuer to the SDK so it also checks
+    // the binding before redeeming the code.
     provider.useDiscoveredResourceForAuthorizationCodeExchange();
     await auth(provider, {
       serverUrl: input.serverUrl.toString(),
       authorizationCode: code,
+      ...(iss !== undefined ? { iss } : {}),
       ...(input.resourceMetadataUrl ? { resourceMetadataUrl: input.resourceMetadataUrl } : {}),
       fetchFn,
     });

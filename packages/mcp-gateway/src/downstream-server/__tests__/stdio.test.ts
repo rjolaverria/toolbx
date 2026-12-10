@@ -1,10 +1,11 @@
 import { EventEmitter } from 'node:events';
 import { PassThrough, type Readable, type Writable } from 'node:stream';
-
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolRequestSchema, ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-
+import {
+  Client,
+  InMemoryTransport,
+  ProtocolError,
+  ProtocolErrorCode,
+} from '@modelcontextprotocol/client';
 import { createNoopLogger } from '@toolbx/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -72,8 +73,8 @@ describe('createDownstreamStdioServer — protocol surface (in-memory transport)
     const downstream = createDownstreamStdioServer({
       logger: createNoopLogger(),
       registerHandlers: (server) => {
-        server.setRequestHandler(CallToolRequestSchema, () => {
-          throw new McpError(ErrorCode.InternalError, 'kaboom');
+        server.setRequestHandler('tools/call', () => {
+          throw new ProtocolError(ProtocolErrorCode.InternalError, 'kaboom');
         });
       },
       ...lifecycleDeps(),
@@ -87,7 +88,7 @@ describe('createDownstreamStdioServer — protocol surface (in-memory transport)
     await client.connect(clientTransport);
 
     await expect(client.callTool({ name: 'whatever', arguments: {} })).rejects.toBeInstanceOf(
-      McpError,
+      ProtocolError,
     );
     // Stream is intact: subsequent ping still works.
     await expect(client.ping()).resolves.toBeDefined();

@@ -1,5 +1,4 @@
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import { createSessionVisibility, type SessionVisibility } from '@toolbx/core';
 import { describe, expect, it } from 'vitest';
 

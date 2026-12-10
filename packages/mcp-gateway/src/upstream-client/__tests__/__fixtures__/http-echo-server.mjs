@@ -16,10 +16,8 @@
 // `start()` returns `{ url, close }`. The URL points at the MCP endpoint.
 import { randomUUID } from 'node:crypto';
 import http from 'node:http';
-
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
+import { Server } from '@modelcontextprotocol/server';
 
 export async function startHttpEchoServer(options = {}) {
   const { requireBearerToken, requireHeaders = {}, rejectIfHeadersPresent = [] } = options;
@@ -50,9 +48,9 @@ export async function startHttpEchoServer(options = {}) {
     },
   ];
 
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }));
+  server.setRequestHandler('tools/list', () => ({ tools }));
 
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.setRequestHandler('tools/call', async (request) => {
     const { name, arguments: args = {} } = request.params;
     switch (name) {
       case 'echo': {
@@ -72,7 +70,7 @@ export async function startHttpEchoServer(options = {}) {
   // Stateful mode — generate a fresh session ID per connection so subsequent
   // requests (e.g. `notifications/initialized`) are routed to the same
   // transport. We use plain JSON responses to keep the fixture simple.
-  const transport = new StreamableHTTPServerTransport({
+  const transport = new NodeStreamableHTTPServerTransport({
     sessionIdGenerator: () => randomUUID(),
     enableJsonResponse: true,
   });

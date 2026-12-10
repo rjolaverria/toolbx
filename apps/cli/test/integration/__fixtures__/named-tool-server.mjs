@@ -4,9 +4,8 @@
 // TOOLBX_FIXTURE_TOOL_NAME env var (default: `echo`). The tool returns the
 // `message` argument verbatim so the collision test can still drive a real
 // tools/call round-trip if it wants to.
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { Server } from '@modelcontextprotocol/server';
 
 const toolName = process.env['TOOLBX_FIXTURE_TOOL_NAME'] ?? 'echo';
 
@@ -15,7 +14,7 @@ const server = new Server(
   { capabilities: { tools: {} } },
 );
 
-server.setRequestHandler(ListToolsRequestSchema, () => ({
+server.setRequestHandler('tools/list', () => ({
   tools: [
     {
       name: toolName,
@@ -29,7 +28,7 @@ server.setRequestHandler(ListToolsRequestSchema, () => ({
   ],
 }));
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
+server.setRequestHandler('tools/call', async (request) => {
   const { name, arguments: args = {} } = request.params;
   if (name !== toolName) {
     throw new Error(`Unknown tool: ${name}`);

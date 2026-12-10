@@ -1,5 +1,4 @@
-import type { Tool } from '@modelcontextprotocol/sdk/types.js';
-
+import type { Tool } from '@modelcontextprotocol/server';
 import { formatExposedName, type NamespaceOptions, type ServerStatus } from '@toolbx/core';
 
 /**

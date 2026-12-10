@@ -1,5 +1,4 @@
-import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/sdk/types.js';
-
+import { LATEST_PROTOCOL_VERSION } from '@modelcontextprotocol/client';
 import type { Logger } from '../logging/logger.js';
 
 export type AuthHint =

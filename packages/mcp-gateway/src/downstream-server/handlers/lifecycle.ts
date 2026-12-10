@@ -13,9 +13,8 @@
 //    a client that issues those before completing the lifecycle sees a clean
 //    JSON-RPC error instead of partial state.
 
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-
+import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
+import type { Server } from '@modelcontextprotocol/server';
 import type { DownstreamSession } from '../session.js';
 
 export function registerLifecycleHandlers(server: Server, session: DownstreamSession): void {
@@ -26,8 +25,8 @@ export function registerLifecycleHandlers(server: Server, session: DownstreamSes
 
 export function requireReady(session: DownstreamSession): void {
   if (!session.ready) {
-    throw new McpError(
-      ErrorCode.InvalidRequest,
+    throw new ProtocolError(
+      ProtocolErrorCode.InvalidRequest,
       'Toolbx server has not received notifications/initialized yet',
     );
   }

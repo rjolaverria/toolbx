@@ -11,6 +11,8 @@ export interface FakeOAuthServerOptions {
   authorizeError?: string;
   /** `/authorize` echoes back a different `state` than the one it received. */
   tamperState?: boolean;
+  /** Whether this server advertises RFC 9207; tests can omit the callback field. */
+  authorizationIssuer?: 'send' | 'omit';
   /**
    * Invoked while handling the DCR (`/register`) request — a deterministic
    * point inside the pre-browser discovery phase. Tests use it to fire an
@@ -110,6 +112,9 @@ export async function startFakeOAuthServer(
 
   const metadata = () => ({
     issuer: base.origin,
+    ...(controls.authorizationIssuer === undefined
+      ? {}
+      : { authorization_response_iss_parameter_supported: true }),
     authorization_endpoint: new URL('/authorize', base).toString(),
     token_endpoint: new URL('/token', base).toString(),
     registration_endpoint: new URL('/register', base).toString(),
@@ -173,6 +178,9 @@ export async function startFakeOAuthServer(
       const location = new URL(redirectUri);
       const echoedState = controls.tamperState ? `${state}-tampered` : state;
       location.searchParams.set('state', echoedState);
+      if (controls.authorizationIssuer === 'send') {
+        location.searchParams.set('iss', base.origin);
+      }
       if (controls.authorizeError) {
         location.searchParams.set('error', controls.authorizeError);
       } else {

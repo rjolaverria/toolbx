@@ -1,8 +1,5 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import type { Tool } from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode } from '@modelcontextprotocol/sdk/types.js';
-
+import { Client, InMemoryTransport, ProtocolErrorCode } from '@modelcontextprotocol/client';
+import type { Tool } from '@modelcontextprotocol/client';
 import { createNoopLogger, createSessionVisibility } from '@toolbx/core';
 import type { NamespaceOptions, ServerStatus, SessionVisibility } from '@toolbx/core';
 import { describe, expect, it } from 'vitest';
@@ -179,7 +176,7 @@ describe('tools/list handler — non-disclosure mode', () => {
 
     const { client, closeAll } = await connect({ registry, suppressInitialized: true });
     await expect(client.listTools()).rejects.toMatchObject({
-      code: ErrorCode.InvalidRequest,
+      code: ProtocolErrorCode.InvalidRequest,
     });
     await closeAll();
   });

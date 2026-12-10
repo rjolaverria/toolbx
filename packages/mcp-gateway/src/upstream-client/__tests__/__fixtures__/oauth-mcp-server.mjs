@@ -25,10 +25,8 @@
 // out-of-band `tlbx auth login`.
 import { randomUUID } from 'node:crypto';
 import http from 'node:http';
-
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
+import { Server } from '@modelcontextprotocol/server';
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -68,8 +66,8 @@ export async function startOAuthMcpServer(options = {}) {
     },
   ];
 
-  server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }));
-  server.setRequestHandler(CallToolRequestSchema, (request) => {
+  server.setRequestHandler('tools/list', () => ({ tools }));
+  server.setRequestHandler('tools/call', (request) => {
     const { name, arguments: args = {} } = request.params;
     if (name === 'echo') {
       return { content: [{ type: 'text', text: String(args['message'] ?? '') }] };
@@ -77,7 +75,7 @@ export async function startOAuthMcpServer(options = {}) {
     throw new Error(`Unknown tool: ${name}`);
   });
 
-  const transport = new StreamableHTTPServerTransport({
+  const transport = new NodeStreamableHTTPServerTransport({
     sessionIdGenerator: () => randomUUID(),
     enableJsonResponse: true,
   });

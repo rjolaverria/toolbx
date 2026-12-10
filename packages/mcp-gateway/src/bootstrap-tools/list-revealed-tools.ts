@@ -1,5 +1,4 @@
-import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
-
+import type { CallToolResult, Tool } from '@modelcontextprotocol/server';
 import type { SessionVisibility } from '@toolbx/core';
 import { z } from 'zod';
 

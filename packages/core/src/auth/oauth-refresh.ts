@@ -1,8 +1,7 @@
 import {
   discoverAuthorizationServerMetadata,
   refreshAuthorization,
-} from '@modelcontextprotocol/sdk/client/auth.js';
-
+} from '@modelcontextprotocol/client';
 import type { Logger } from '../logging/logger.js';
 import type { StoredOAuthRecord, TokenStore } from './token-store.js';
 
@@ -65,7 +64,7 @@ export async function runOAuthRefresh(input: RunOAuthRefreshInput): Promise<RunO
     // does not rotate one, so `tokens` always carries a usable refresh token.
     const next: StoredOAuthRecord = {
       ...record,
-      tokens,
+      tokens: { ...tokens, issuer: metadata?.issuer ?? record.authorizationServer },
       obtainedAt: new Date().toISOString(),
     };
     await input.tokenStore.write(input.serverName, next);

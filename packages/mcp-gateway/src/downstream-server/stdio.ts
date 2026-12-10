@@ -3,8 +3,7 @@
 // with a stderr destination (see `createLogger` in @toolbx/core). Do not
 // `console.log` or `process.stdout.write` from this module.
 
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { buildToolbxMcpServer } from './server.js';
 import type { CreateDownstreamStdioServerDeps, DownstreamStdioServer } from './types.js';
 

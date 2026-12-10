@@ -9,9 +9,8 @@
 // Honors a few optional environment variables, set by tests:
 //   - TOOLBX_FIXTURE_STARTUP_STDERR — printed to stderr right after start.
 //   - TOOLBX_FIXTURE_REQUIRED_ENV  — bails out unless that var is present.
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { Server } from '@modelcontextprotocol/server';
 
 const required = process.env['TOOLBX_FIXTURE_REQUIRED_ENV'];
 if (required && !process.env[required]) {
@@ -59,9 +58,9 @@ const tools = [
   },
 ];
 
-server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }));
+server.setRequestHandler('tools/list', () => ({ tools }));
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
+server.setRequestHandler('tools/call', async (request) => {
   const { name, arguments: args = {} } = request.params;
   switch (name) {
     case 'echo': {

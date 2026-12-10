@@ -4,7 +4,7 @@ import {
   type ServerStatus,
   type ToolbxConfig,
 } from '@toolbx/core';
-import type { Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { Tool } from '@modelcontextprotocol/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {

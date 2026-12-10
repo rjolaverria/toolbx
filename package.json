@@ -7,7 +7,9 @@
     "overrides": {
       "typescript": "~6.0.3",
       "@anthropic-ai/sandbox-runtime>node-forge": ">=1.4.4 <2",
-      "cross-spawn@^7.0.0": ">=7.1.1 <8"
+      "cross-spawn@^7.0.0": ">=7.1.1 <8",
+      "@modelcontextprotocol/client@2.5.0>zod": "^4.6.7",
+      "@modelcontextprotocol/server@2.5.0>zod": "^4.6.7"
     }
   },
   "packageManager": "pnpm@10.33.0",

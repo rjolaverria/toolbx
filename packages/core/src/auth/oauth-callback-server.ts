@@ -17,15 +17,18 @@ export interface CallbackServer {
    * the private `server` reference. Always `'127.0.0.1'` in production.
    */
   readonly host: string;
-  /** Resolves with the received {code, state}. Rejects on timeout, abort, or duplicate redirect. */
-  waitForCode(expectedState: string): Promise<{ code: string; state: string }>;
+  /** Resolves with the verified callback parameters. Rejects on invalid or absent callbacks. */
+  waitForCode(expectedState: string, validateIssuer?: ValidateIssuer): Promise<CodeResult>;
   /** Idempotent. Safe to call from finally blocks. */
   close(): Promise<void>;
 }
 
+type ValidateIssuer = (issuer: string | undefined) => void;
+
 interface CodeResult {
   code: string;
   state: string;
+  iss?: string;
 }
 
 type Settlement = { ok: true; value: CodeResult } | { ok: false; error: Error };
@@ -58,6 +61,7 @@ export async function startCallbackServer(opts: StartCallbackServerOpts): Promis
   }
 
   let expectedStateRef: string | null = null;
+  let validateIssuerRef: ValidateIssuer | undefined;
 
   const server: Server = createServer((req, res) => {
     if (!req.url) {
@@ -118,7 +122,21 @@ export async function startCallbackServer(opts: StartCallbackServerOpts): Promis
       return;
     }
 
-    // State is verified to belong to the active attempt — now branch.
+    // State belongs to this attempt. Validate the issuer before showing any
+    // authorization response details or accepting a code.
+    const iss = url.searchParams.get('iss') ?? undefined;
+    try {
+      validateIssuerRef?.(iss);
+    } catch (err) {
+      res.statusCode = 400;
+      res.end('Authorization response issuer could not be verified');
+      settle({
+        ok: false,
+        error: err instanceof Error ? err : new Error('Invalid authorization response issuer'),
+      });
+      return;
+    }
+
     if (error) {
       res.statusCode = 400;
       res.setHeader('content-type', 'text/html; charset=utf-8');
@@ -134,7 +152,7 @@ export async function startCallbackServer(opts: StartCallbackServerOpts): Promis
     res.statusCode = 200;
     res.setHeader('content-type', 'text/html; charset=utf-8');
     res.end(renderSuccessPage());
-    settle({ ok: true, value: { code, state } });
+    settle({ ok: true, value: { code, state, ...(iss !== undefined ? { iss } : {}) } });
   });
 
   await new Promise<void>((resolve, reject) => {
@@ -181,8 +199,9 @@ export async function startCallbackServer(opts: StartCallbackServerOpts): Promis
   return {
     redirectUri,
     host: '127.0.0.1',
-    async waitForCode(expectedState: string) {
+    async waitForCode(expectedState: string, validateIssuer?: ValidateIssuer) {
       expectedStateRef = expectedState;
+      validateIssuerRef = validateIssuer;
       startTimer();
       if (!settlement) {
         await new Promise<void>((resolve) => {

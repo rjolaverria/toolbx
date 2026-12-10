@@ -1,7 +1,5 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { ToolListChangedNotificationSchema, type Tool } from '@modelcontextprotocol/sdk/types.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import type { Tool } from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -23,7 +21,7 @@ interface NotificationCounter {
 
 function attachToolsListChangedCounter(client: Client): NotificationCounter {
   let received = 0;
-  client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+  client.setNotificationHandler('notifications/tools/list_changed', () => {
     received += 1;
     return Promise.resolve();
   });
@@ -34,7 +32,7 @@ async function connectCountingClient(url: URL, name: string): Promise<Notificati
   const client = new Client({ name, version: '0.0.0' }, { capabilities: {} });
   harness.clients.add(client);
   const counter = attachToolsListChangedCounter(client);
-  await client.connect(new StreamableHTTPClientTransport(url) as Transport);
+  await client.connect(new StreamableHTTPClientTransport(url));
   return counter;
 }
 

@@ -1,7 +1,5 @@
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { CallToolRequestSchema, ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-
+import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
+import type { Server, CallToolResult } from '@modelcontextprotocol/server';
 import {
   authExpiredMeta,
   routeToolCall,
@@ -158,27 +156,27 @@ function logCompletion(
 function toMcpError(
   name: string,
   result: Exclude<RouteResult, { kind: 'ok' } | { kind: 'auth_expired' }>,
-): McpError {
+): ProtocolError {
   switch (result.kind) {
     case 'unknown_tool':
-      return new McpError(ErrorCode.MethodNotFound, `Unknown tool "${name}"`);
+      return new ProtocolError(ProtocolErrorCode.MethodNotFound, `Unknown tool "${name}"`);
     case 'server_unavailable': {
       const reason = 'reason' in result.status ? `: ${result.status.reason}` : '';
-      return new McpError(
-        ErrorCode.InternalError,
+      return new ProtocolError(
+        ProtocolErrorCode.InternalError,
         `Upstream server "${result.server}" is unavailable (status: ${result.status.kind}${reason})`,
         { server: result.server, status: result.status },
       );
     }
     case 'invalid_args': {
       const message = result.issues.map((issue) => issue.message).join('; ');
-      return new McpError(ErrorCode.InvalidParams, message, { issues: result.issues });
+      return new ProtocolError(ProtocolErrorCode.InvalidParams, message, { issues: result.issues });
     }
     case 'upstream_error': {
       const { error } = result;
       if (error.code === 'timeout') {
-        return new McpError(
-          ErrorCode.InternalError,
+        return new ProtocolError(
+          ProtocolErrorCode.InternalError,
           `Upstream tool "${error.tool}" on server "${error.server}" timed out after ${error.timeoutMs}ms`,
           {
             server: error.server,
@@ -199,7 +197,7 @@ function toMcpError(
       if (error.upstreamData !== undefined) {
         data.upstreamData = error.upstreamData;
       }
-      return new McpError(ErrorCode.InternalError, error.message, data);
+      return new ProtocolError(ProtocolErrorCode.InternalError, error.message, data);
     }
   }
 }
@@ -237,7 +235,7 @@ export function registerToolsCallHandler(
     customExecutor,
   } = options;
 
-  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+  server.setRequestHandler('tools/call', async (request, ctx) => {
     requireReady(session);
 
     const { name, arguments: args } = request.params;
@@ -294,7 +292,7 @@ export function registerToolsCallHandler(
     // from "this tool does not exist." Bootstrap tools were already
     // dispatched above, so they are unaffected.
     if (entry !== undefined && isToolEnabled?.(name) === false) {
-      throw new McpError(ErrorCode.MethodNotFound, `Unknown tool "${name}"`);
+      throw new ProtocolError(ProtocolErrorCode.MethodNotFound, `Unknown tool "${name}"`);
     }
 
     // Only refuse with `not_revealed` when the tool actually exists in the
@@ -308,10 +306,14 @@ export function registerToolsCallHandler(
       entry !== undefined &&
       !visibility.isVisible(name)
     ) {
-      throw new McpError(ErrorCode.InvalidRequest, buildNotRevealedMessage(name, bootstrap), {
-        tool: name,
-        code: 'not_revealed',
-      });
+      throw new ProtocolError(
+        ProtocolErrorCode.InvalidRequest,
+        buildNotRevealedMessage(name, bootstrap),
+        {
+          tool: name,
+          code: 'not_revealed',
+        },
+      );
     }
     const timeoutMs =
       serverName !== undefined && resolveTimeoutMs !== undefined
@@ -327,7 +329,7 @@ export function registerToolsCallHandler(
       namespacing,
       // Forward the downstream request's abort signal so a cancelled
       // `tools/call` stops the upstream call or custom-tool child promptly.
-      signal: extra.signal,
+      signal: ctx.mcpReq.signal,
       ...(timeoutMs !== undefined ? { timeoutMs } : {}),
       ...(customExecutor !== undefined ? { customExecutor } : {}),
     });

@@ -1,4 +1,3 @@
-import { ErrorCode } from '@modelcontextprotocol/sdk/types.js';
 import { createNoopLogger } from '@toolbx/core';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -13,6 +12,7 @@ import {
   startHarness,
   waitFor,
 } from './__fixtures__/integration-helpers.js';
+import { ProtocolErrorCode } from '@modelcontextprotocol/server';
 
 const harness = createIntegrationHarness();
 
@@ -81,7 +81,7 @@ describe('gateway runtime + downstream HTTP integration', () => {
     await expect(
       client.callTool({ name: 'echo__echo', arguments: { message: 'no' } }),
     ).rejects.toMatchObject({
-      code: ErrorCode.InvalidRequest,
+      code: ProtocolErrorCode.InvalidRequest,
       message: expect.stringContaining('toolbx__reveal_tools') as unknown,
     });
 
@@ -133,7 +133,7 @@ describe('gateway runtime + downstream HTTP integration', () => {
     await expect(
       client.callTool({ name: 'echo__slow', arguments: { delayMs: 0 } }),
     ).rejects.toMatchObject({
-      code: ErrorCode.InvalidRequest,
+      code: ProtocolErrorCode.InvalidRequest,
     });
   }, 15_000);
 
