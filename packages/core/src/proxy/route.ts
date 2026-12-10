@@ -1,4 +1,5 @@
 import { ProtocolError, SdkError, SdkErrorCode } from '@modelcontextprotocol/client';
+
 import { parseExposedName, type NamespaceOptions } from '../namespace/index.js';
 import type { ServerStatus } from '../server-status/types.js';
 
@@ -31,9 +32,9 @@ export interface RouteIssue {
  * - `timeout`: the upstream call exceeded the configured `timeoutMs`. Either
  *   the router's race timer fired, or the upstream client surfaced its own
  *   `UpstreamCallToolTimeoutError` (matched by `error.name`).
- * - `upstream`: the upstream session threw any other error. When the throw is
- *   an MCP `McpError`, the protocol `code` and any `data` payload are
- *   preserved for downstream consumers.
+ * - `upstream`: the upstream session threw any other error. Protocol errors
+ *   retain their numeric code and data. The SDK's connection-closed and
+ *   request-timeout errors retain their legacy numeric codes and data.
  */
 export type RouteUpstreamError =
   | {
@@ -98,6 +99,13 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// SDK v2 uses string codes for these errors. Keep the numeric upstreamCode
+// values that clients received from SDK v1.
+const LEGACY_SDK_ERROR_CODES: Partial<Record<SdkErrorCode, number>> = {
+  [SdkErrorCode.ConnectionClosed]: -32000,
+  [SdkErrorCode.RequestTimeout]: -32001,
+};
+
 function isUpstreamTimeoutError(err: unknown): boolean {
   return (
     err instanceof Error &&
@@ -128,22 +136,21 @@ function describeUpstreamError(
       message: err instanceof Error ? err.message : String(err),
     };
   }
-  if (err instanceof ProtocolError) {
-    const base: RouteUpstreamError = {
-      code: 'upstream',
-      server,
-      tool,
-      message: err.message,
-      upstreamCode: err.code,
-    };
-    return err.data === undefined ? base : { ...base, upstreamData: err.data };
-  }
-  return {
+  const base: RouteUpstreamError = {
     code: 'upstream',
     server,
     tool,
     message: err instanceof Error ? err.message : String(err),
   };
+  if (err instanceof ProtocolError || err instanceof SdkError) {
+    const upstreamCode = err instanceof ProtocolError ? err.code : LEGACY_SDK_ERROR_CODES[err.code];
+    if (upstreamCode !== undefined) {
+      return err.data === undefined
+        ? { ...base, upstreamCode }
+        : { ...base, upstreamCode, upstreamData: err.data };
+    }
+  }
+  return base;
 }
 
 /**
