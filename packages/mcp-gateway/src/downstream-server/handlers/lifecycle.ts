@@ -13,8 +13,8 @@
 //    a client that issues those before completing the lifecycle sees a clean
 //    JSON-RPC error instead of partial state.
 
-import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
-import type { Server } from '@modelcontextprotocol/server';
+import { ProtocolError, ProtocolErrorCode, type Server } from '@modelcontextprotocol/server';
+
 import type { DownstreamSession } from '../session.js';
 
 export function registerLifecycleHandlers(server: Server, session: DownstreamSession): void {

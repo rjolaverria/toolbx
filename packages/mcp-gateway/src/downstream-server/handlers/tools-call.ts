@@ -1,5 +1,9 @@
-import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
-import type { Server, CallToolResult } from '@modelcontextprotocol/server';
+import {
+  ProtocolError,
+  ProtocolErrorCode,
+  type Server,
+  type CallToolResult,
+} from '@modelcontextprotocol/server';
 import {
   authExpiredMeta,
   routeToolCall,

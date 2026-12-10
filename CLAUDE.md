@@ -56,6 +56,10 @@ packages/mcp-gateway (@toolbx/mcp-gateway) — MCP protocol layer (upstream clie
 
 **`@toolbx/mcp-gateway`** wraps the split MCP TypeScript SDK v2 packages (`@modelcontextprotocol/client`, `@modelcontextprotocol/server`, `@modelcontextprotocol/core`, and the Node HTTP adapter) and implements Toolbx as both an MCP server (for downstream clients) and an MCP client (for upstream servers). It depends on `@toolbx/core`.
 
+Keep the split MCP SDK versions pinned across the workspace so `@toolbx/core` and
+`@toolbx/mcp-gateway` share the same SDK error classes for `instanceof` checks.
+Update the pins together when adopting SDK fixes.
+
 **`apps/cli`** wires Commander commands to `@toolbx/core`. It does not depend on `@toolbx/mcp-gateway` directly — gateway logic is called through core.
 
 ## TypeScript Configuration
