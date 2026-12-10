@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK"/{packs,install,home,tmp}
-touch "$WORK/empty.npmrc"
+touch "$WORK/empty.npmrc" "$WORK/empty-global.npmrc"
 
 PACKAGES=(packages/core packages/custom-tools packages/mcp-gateway apps/cli)
 TARBALLS=()
