@@ -1,14 +1,11 @@
 import { EventEmitter } from 'node:events';
 import { request as httpRequest } from 'node:http';
 import { createConnection } from 'node:net';
-
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { CONTROL_PLANE_HEADER, CONTROL_PLANE_MARKER, createNoopLogger } from '@toolbx/core';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { requireReady } from '../handlers/lifecycle.js';
 import { createDownstreamHttpServer, isTrustedLocalRequest } from '../http.js';
 import type { DownstreamSession } from '../session.js';
 import type { DownstreamHttpServer } from '../types.js';
@@ -66,9 +63,7 @@ async function connectClient(url: URL, headers?: Record<string, string>): Promis
     headers !== undefined
       ? new StreamableHTTPClientTransport(url, { requestInit: { headers } })
       : new StreamableHTTPClientTransport(url);
-  // Cast bridges the SDK's getter/setter-typed optional fields to the
-  // strictly-optional Transport interface under exactOptionalPropertyTypes.
-  await client.connect(transport as Transport);
+  await client.connect(transport);
   return client;
 }
 
@@ -195,7 +190,7 @@ describe('createDownstreamHttpServer — protocol surface', () => {
   it('completes initialize and tools/list against a real loopback listener', async () => {
     const server = makeServer({
       registerHandlers: (mcpServer) => {
-        mcpServer.setRequestHandler(ListToolsRequestSchema, () => ({
+        mcpServer.setRequestHandler('tools/list', () => ({
           tools: [
             {
               name: 'placeholder__noop',
@@ -214,12 +209,68 @@ describe('createDownstreamHttpServer — protocol surface', () => {
     expect(server.url.pathname).toBe('/mcp');
 
     const client = await connectClient(server.url);
+    expect(client.getProtocolEra()).toBe('legacy');
     expect(client.getServerVersion()).toMatchObject({ name: 'toolbx' });
     expect(client.getServerCapabilities()?.tools).toMatchObject({ listChanged: true });
 
     const result = await client.listTools();
     expect(result.tools).toHaveLength(1);
     expect(result.tools[0]?.name).toBe('placeholder__noop');
+  });
+
+  it('accepts the 2025-06-18 HTTP lifecycle without a v2 SDK client', async () => {
+    const protocol = '2025-06-18';
+    const server = makeServer({
+      registerHandlers: (mcpServer, session) => {
+        mcpServer.setRequestHandler('tools/list', () => {
+          requireReady(session);
+          return { tools: [{ name: 'fixture__echo', inputSchema: { type: 'object' } }] };
+        });
+      },
+    });
+    await server.start();
+    const headers = {
+      accept: 'application/json, text/event-stream',
+      'content-type': 'application/json',
+    };
+    // Send the old wire format directly, independent of Client defaults.
+    const initialized = await fetch(server.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: protocol,
+          capabilities: {},
+          clientInfo: { name: 'legacy-fixture', version: '1.0.0' },
+        },
+      }),
+    });
+    expect(initialized.status).toBe(200);
+    expect(await initialized.text()).toContain(`"protocolVersion":"${protocol}"`);
+    const sessionId = initialized.headers.get('mcp-session-id');
+    expect(sessionId).toBeTruthy();
+    if (sessionId === null) throw new Error('legacy session did not return an ID');
+    const sessionHeaders = {
+      ...headers,
+      'mcp-session-id': sessionId,
+      'mcp-protocol-version': protocol,
+    };
+    const notified = await fetch(server.url, {
+      method: 'POST',
+      headers: sessionHeaders,
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+    });
+    expect(notified.status).toBe(202);
+    const listed = await fetch(server.url, {
+      method: 'POST',
+      headers: sessionHeaders,
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+    });
+    expect(listed.status).toBe(200);
+    expect(await listed.text()).toContain('"name":"fixture__echo"');
   });
 
   it('marks a loopback session as control-plane only when the marker header is present', async () => {
@@ -314,7 +365,7 @@ describe('createDownstreamHttpServer — protocol surface', () => {
     let calls = 0;
     const server = makeServer({
       registerHandlers: (mcpServer) => {
-        mcpServer.setRequestHandler(CallToolRequestSchema, () => {
+        mcpServer.setRequestHandler('tools/call', () => {
           calls++;
           if (calls === 1) {
             throw new Error('first-call failure');
@@ -491,7 +542,7 @@ describe('createDownstreamHttpServer — lifecycle', () => {
     const server = makeServer({
       drainTimeoutMs: 5_000,
       registerHandlers: (mcpServer) => {
-        mcpServer.setRequestHandler(CallToolRequestSchema, async () => {
+        mcpServer.setRequestHandler('tools/call', async () => {
           await releasing;
           return { content: [{ type: 'text', text: 'late' }] };
         });
@@ -533,10 +584,15 @@ describe('createDownstreamHttpServer — lifecycle', () => {
       release = resolve;
     });
 
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
     const server = makeServer({
       drainTimeoutMs: 75,
       registerHandlers: (mcpServer) => {
-        mcpServer.setRequestHandler(CallToolRequestSchema, async () => {
+        mcpServer.setRequestHandler('tools/call', async () => {
+          markStarted();
           await blocker;
           return { content: [] };
         });
@@ -565,17 +621,25 @@ describe('createDownstreamHttpServer — lifecycle', () => {
     expect(initRes.status).toBe(200);
     const sessionId = initRes.headers.get('mcp-session-id');
     expect(sessionId).toBeTruthy();
-    await initRes.body?.cancel();
+    await initRes.text();
+    const sessionHeaders = {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-session-id': sessionId!,
+      'mcp-protocol-version': '2025-03-26',
+    };
+    const notified = await fetch(server.url, {
+      method: 'POST',
+      headers: sessionHeaders,
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+    });
+    expect(notified.status).toBe(202);
 
     // Send the slow tools/call but DON'T await — the handler will block
     // until we release it.
     const callPromise = fetch(server.url, {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-        'mcp-session-id': sessionId!,
-      },
+      headers: sessionHeaders,
       body: JSON.stringify({
         jsonrpc: '2.0',
         id: 2,
@@ -584,7 +648,7 @@ describe('createDownstreamHttpServer — lifecycle', () => {
       }),
     }).catch(() => undefined);
 
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await started;
 
     const t0 = Date.now();
     await server.stop();

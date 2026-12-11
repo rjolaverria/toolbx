@@ -1,14 +1,7 @@
 import readline from 'node:readline';
 import type { Readable } from 'node:stream';
-
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import {
-  ErrorCode,
-  McpError,
-  ToolListChangedNotificationSchema,
-} from '@modelcontextprotocol/sdk/types.js';
-
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { Client, SdkError, SdkErrorCode } from '@modelcontextprotocol/client';
 import { getToolbxVersion, type Logger, type StdioServerConfig } from '@toolbx/core';
 
 import { resolveEnvPlaceholders } from './env.js';
@@ -30,11 +23,6 @@ const TOOLBX_UPSTREAM_CLIENT_NAME = 'toolbx-upstream-client';
 
 const DEFAULT_CALL_TOOL_TIMEOUT_MS = 60_000;
 const DEFAULT_CONNECT_TIMEOUT_MS = 30_000;
-
-const REQUEST_TIMEOUT_ERROR_CODE: number = ErrorCode.RequestTimeout;
-function isRequestTimeoutCode(code: number): boolean {
-  return code === REQUEST_TIMEOUT_ERROR_CODE;
-}
 
 export interface CreateStdioUpstreamClientDeps {
   logger: Logger;
@@ -126,10 +114,10 @@ export function createStdioUpstreamClient(
 
     const localClient = new Client(
       { name: TOOLBX_UPSTREAM_CLIENT_NAME, version: getToolbxVersion() },
-      { capabilities: {} },
+      { capabilities: {}, versionNegotiation: { mode: 'legacy' } },
     );
 
-    localClient.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+    localClient.setNotificationHandler('notifications/tools/list_changed', () => {
       emit('tools_list_changed');
     });
 
@@ -258,14 +246,13 @@ export function createStdioUpstreamClient(
     try {
       return await c.callTool(
         { name, ...(args !== undefined ? { arguments: args } : {}) },
-        undefined,
         {
           timeout: timeoutMs,
           ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
         },
       );
     } catch (error) {
-      if (error instanceof McpError && isRequestTimeoutCode(error.code)) {
+      if (error instanceof SdkError && error.code === SdkErrorCode.RequestTimeout) {
         throw new UpstreamCallToolTimeoutError(name, timeoutMs, serverName, { cause: error });
       }
       throw error;

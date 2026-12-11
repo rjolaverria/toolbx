@@ -4,10 +4,8 @@
 // fixture can be spawned twice with different names — one returning e.g.
 // `tool__foo` and another configured under server name `tool` with tool
 // `foo`, both producing the exposed name `tool__foo`.
-
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { Server } from '@modelcontextprotocol/server';
 
 const toolName = process.env['TOOLBX_FIXTURE_TOOL_NAME'];
 if (!toolName) {
@@ -32,9 +30,9 @@ const tools = [
   },
 ];
 
-server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }));
+server.setRequestHandler('tools/list', () => ({ tools }));
 
-server.setRequestHandler(CallToolRequestSchema, async (request) => {
+server.setRequestHandler('tools/call', async (request) => {
   const { name, arguments: args = {} } = request.params;
   if (name !== toolName) {
     throw new Error(`Unknown tool: ${name}`);

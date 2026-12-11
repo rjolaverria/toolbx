@@ -1,8 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createNoopLogger, type Logger, type ToolbxConfig, type TokenStore } from '@toolbx/core';
 
 import { createDownstreamHttpServer } from '../../../downstream-server/http.js';
@@ -186,6 +184,6 @@ export async function connectHttpClient(
 ): Promise<Client> {
   const client = new Client({ name, version: '0.0.0' }, { capabilities: {} });
   harness.clients.add(client);
-  await client.connect(new StreamableHTTPClientTransport(url) as Transport);
+  await client.connect(new StreamableHTTPClientTransport(url));
   return client;
 }

@@ -1,17 +1,15 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 
+import { checkResourceAllowed } from '@modelcontextprotocol/client';
 import type {
   OAuthClientProvider,
+  OAuthClientInformationContext,
   OAuthDiscoveryState,
-} from '@modelcontextprotocol/sdk/client/auth.js';
-import { checkResourceAllowed } from '@modelcontextprotocol/sdk/shared/auth-utils.js';
-import type {
   OAuthClientInformationMixed,
   OAuthClientMetadata,
   OAuthTokens,
-} from '@modelcontextprotocol/sdk/shared/auth.js';
-
+} from '@modelcontextprotocol/client';
 import { ConfigLockError, withCredentialLock, type WithConfigLockOptions } from '../config/lock.js';
 import type { Logger } from '../logging/logger.js';
 import {
@@ -336,7 +334,9 @@ export class ToolbxOAuthProvider implements OAuthClientProvider {
     this.resolvedAuthorizationServer = state.authorizationServerUrl;
   }
 
-  async clientInformation(): Promise<OAuthClientInformationMixed | undefined> {
+  async clientInformation(
+    ctx?: OAuthClientInformationContext,
+  ): Promise<OAuthClientInformationMixed | undefined> {
     if (this.pendingClientInformation) {
       return this.pendingClientInformation;
     }
@@ -344,6 +344,9 @@ export class ToolbxOAuthProvider implements OAuthClientProvider {
       return undefined;
     }
     const record = await this.load();
+    if (ctx && record && record.clientInformation.issuer === undefined) {
+      return { ...record.clientInformation, issuer: record.authorizationServer };
+    }
     return record?.clientInformation;
   }
 
@@ -366,7 +369,7 @@ export class ToolbxOAuthProvider implements OAuthClientProvider {
     return this.refreshScope.run({ fingerprint: undefined }, fn);
   }
 
-  async tokens(): Promise<OAuthTokens | undefined> {
+  async tokens(ctx?: OAuthClientInformationContext): Promise<OAuthTokens | undefined> {
     if (this.suppressTokensRead) {
       return undefined;
     }
@@ -382,6 +385,12 @@ export class ToolbxOAuthProvider implements OAuthClientProvider {
       cell.fingerprint = fingerprint;
     } else {
       this.fallbackRefreshFingerprint = fingerprint;
+    }
+    // v1 records already store the issuer separately. Present that binding
+    // to v2 without an intermediate write: SDK restamping otherwise invokes
+    // saveTokens before the grant, mutating refresh lineage and resource selection.
+    if (ctx && record && record.tokens.issuer === undefined) {
+      return { ...record.tokens, issuer: record.authorizationServer };
     }
     return record?.tokens;
   }

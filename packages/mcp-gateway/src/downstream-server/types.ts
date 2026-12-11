@@ -1,8 +1,7 @@
 import type { Server as HttpListener } from 'node:http';
 import type { Readable, Writable } from 'node:stream';
 
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
-
+import type { Server } from '@modelcontextprotocol/server';
 import type { Logger } from '@toolbx/core';
 
 import type { DownstreamSession } from './session.js';

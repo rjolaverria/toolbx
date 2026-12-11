@@ -1,7 +1,4 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
@@ -40,12 +37,12 @@ describe('gateway upstream reconnect on unexpected upstream exit', () => {
     harness.clients.add(client);
 
     let toolsListChanged = 0;
-    client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+    client.setNotificationHandler('notifications/tools/list_changed', () => {
       toolsListChanged += 1;
       return Promise.resolve();
     });
 
-    await client.connect(new StreamableHTTPClientTransport(downstream.url) as Transport);
+    await client.connect(new StreamableHTTPClientTransport(downstream.url));
 
     // Sanity check: the upstream is up and the crash tool is exposed.
     const before = await client.listTools();

@@ -1,8 +1,10 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import type { Tool } from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-
+import {
+  Client,
+  InMemoryTransport,
+  ProtocolError,
+  ProtocolErrorCode,
+} from '@modelcontextprotocol/client';
+import type { Tool } from '@modelcontextprotocol/client';
 import { createNoopLogger, createSessionVisibility, readAuthExpiredMeta } from '@toolbx/core';
 import type { Logger, NamespaceOptions, ServerStatus, SessionVisibility } from '@toolbx/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -282,7 +284,7 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__nope' }));
-    expect(err.code).toBe(ErrorCode.MethodNotFound);
+    expect(err.code).toBe(ProtocolErrorCode.MethodNotFound);
     expect(err.message).toContain('jira__nope');
     await closeAll();
   });
@@ -308,7 +310,7 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.MethodNotFound);
+    expect(err.code).toBe(ProtocolErrorCode.MethodNotFound);
     expect(jira.callTool).not.toHaveBeenCalled();
     await closeAll();
   });
@@ -340,7 +342,7 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.MethodNotFound);
+    expect(err.code).toBe(ProtocolErrorCode.MethodNotFound);
     expect(jira.callTool).not.toHaveBeenCalled();
     await closeAll();
   });
@@ -360,7 +362,7 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.InternalError);
+    expect(err.code).toBe(ProtocolErrorCode.InternalError);
     expect(err.message).toContain('"jira"');
     await closeAll();
   });
@@ -384,7 +386,7 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.InternalError);
+    expect(err.code).toBe(ProtocolErrorCode.InternalError);
     expect(err.message).toContain('"jira"');
     expect(jira.callTool).not.toHaveBeenCalled();
     await closeAll();
@@ -411,7 +413,7 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.InternalError);
+    expect(err.code).toBe(ProtocolErrorCode.InternalError);
     expect(err.data).toMatchObject({
       server: 'jira',
       status: { kind: 'error' },
@@ -459,7 +461,7 @@ describe('tools/call handler', () => {
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
     const elapsedMs = Date.now() - startedAt;
 
-    expect(err.code).toBe(ErrorCode.InternalError);
+    expect(err.code).toBe(ProtocolErrorCode.InternalError);
     expect(err.data).toMatchObject({
       server: 'jira',
       tool: 'search_issues',
@@ -481,7 +483,9 @@ describe('tools/call handler', () => {
       tools: [tool('search_issues')],
     });
 
-    const upstreamErr = new McpError(ErrorCode.InvalidParams, 'bad jql', { field: 'jql' });
+    const upstreamErr = new ProtocolError(ProtocolErrorCode.InvalidParams, 'bad jql', {
+      field: 'jql',
+    });
     const callTool = vi.fn(() => Promise.reject(upstreamErr));
     const session = {
       serverName: 'jira',
@@ -495,12 +499,12 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.InternalError);
+    expect(err.code).toBe(ProtocolErrorCode.InternalError);
     expect(err.data).toMatchObject({
       server: 'jira',
       tool: 'search_issues',
       code: 'upstream',
-      upstreamCode: ErrorCode.InvalidParams,
+      upstreamCode: ProtocolErrorCode.InvalidParams,
       upstreamData: { field: 'jql' },
     });
     await closeAll();
@@ -587,7 +591,7 @@ describe('tools/call handler', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.InternalError);
+    expect(err.code).toBe(ProtocolErrorCode.InternalError);
     expect(err.data).toMatchObject({ server: 'jira', status: { kind: 'disabled' } });
     expect(jira.callTool).not.toHaveBeenCalled();
     await closeAll();
@@ -610,7 +614,7 @@ describe('tools/call handler', () => {
     });
 
     await expect(client.callTool({ name: 'jira__search_issues' })).rejects.toMatchObject({
-      code: ErrorCode.InvalidRequest,
+      code: ProtocolErrorCode.InvalidRequest,
     });
     await closeAll();
   });
@@ -821,7 +825,7 @@ describe('tools/call handler — progressive disclosure mode', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.InvalidRequest);
+    expect(err.code).toBe(ProtocolErrorCode.InvalidRequest);
     expect(err.message).toContain('jira__search_issues');
     expect(err.message).toContain('toolbx__reveal_tools');
     expect(err.message).toContain('toolbx__search_tools');
@@ -939,7 +943,7 @@ describe('tools/call handler — progressive disclosure mode', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(err.code).toBe(ErrorCode.InvalidRequest);
+    expect(err.code).toBe(ProtocolErrorCode.InvalidRequest);
     expect(err.message).toContain('jira__search_issues');
     expect(err.message).not.toContain('toolbx__reveal_tools');
     expect(err.message).not.toContain('toolbx__search_tools');
@@ -970,7 +974,7 @@ describe('tools/call handler — progressive disclosure mode', () => {
     });
 
     const err = await rejectsAsMcpError(client.callTool({ name: 'jira__nope' }));
-    expect(err.code).toBe(ErrorCode.MethodNotFound);
+    expect(err.code).toBe(ProtocolErrorCode.MethodNotFound);
     expect(err.message).toContain('jira__nope');
     await closeAll();
   });
@@ -1002,7 +1006,7 @@ describe('tools/call handler — progressive disclosure mode', () => {
 
     // Disclosure on, no reveals — refused.
     const refused = await rejectsAsMcpError(client.callTool({ name: 'jira__search_issues' }));
-    expect(refused.code).toBe(ErrorCode.InvalidRequest);
+    expect(refused.code).toBe(ProtocolErrorCode.InvalidRequest);
     expect(jira.callTool).not.toHaveBeenCalled();
 
     // Flip off — same call now succeeds.

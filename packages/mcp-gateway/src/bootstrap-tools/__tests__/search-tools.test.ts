@@ -1,7 +1,5 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
-
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import type { CallToolResult, Tool } from '@modelcontextprotocol/client';
 import { createNoopLogger, createSessionVisibility, ToolbxConfigSchema } from '@toolbx/core';
 import type { NamespaceOptions, ServerStatus, SessionVisibility } from '@toolbx/core';
 import { describe, expect, it } from 'vitest';
@@ -205,10 +203,10 @@ describe('toolbx__search_tools (M4-03)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jira' },
-    })) as CallToolResult;
+    });
     const { candidates, summary } = parseLines(result);
 
     // The jira server has 3 tools — they all have score 600 (band 1 — server
@@ -252,10 +250,10 @@ describe('toolbx__search_tools (M4-03)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jql' },
-    })) as CallToolResult;
+    });
     const { candidates } = parseLines(result);
 
     expect(candidates).toHaveLength(1);
@@ -295,10 +293,10 @@ describe('toolbx__search_tools (M4-03)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jira', limit: 100 },
-    })) as CallToolResult;
+    });
     const { candidates, summary } = parseLines(result);
 
     expect(candidates).toHaveLength(2);
@@ -324,10 +322,10 @@ describe('toolbx__search_tools (M4-03)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'this-matches-nothing-xyzzy' },
-    })) as CallToolResult;
+    });
     const { candidates, summary } = parseLines(result);
 
     expect(candidates).toEqual([]);
@@ -347,10 +345,10 @@ describe('toolbx__search_tools (M4-03)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 123 },
-    })) as CallToolResult;
+    });
 
     expect(result.isError).toBe(true);
     const block = (result.content as TextBlock[])[0];
@@ -425,10 +423,10 @@ describe('toolbx__search_tools (M4-03)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'nested' },
-    })) as CallToolResult;
+    });
     const { candidates } = parseLines(result);
 
     expect(candidates[0]?.inputSchemaExcerpt.properties).toEqual([
@@ -474,10 +472,10 @@ describe('toolbx__search_tools auto-reveal (F1-02)', () => {
       visibility,
       disclosureEnabled: true,
     });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jira' },
-    })) as CallToolResult;
+    });
     const { summary } = parseLines(result);
 
     expect([...summary.autoRevealed].sort()).toEqual([
@@ -518,10 +516,10 @@ describe('toolbx__search_tools auto-reveal (F1-02)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: '  JIRA  ' },
-    })) as CallToolResult;
+    });
     const { summary } = parseLines(result);
 
     expect(summary.autoRevealed.length).toBe(3);
@@ -542,10 +540,10 @@ describe('toolbx__search_tools auto-reveal (F1-02)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jir' },
-    })) as CallToolResult;
+    });
     const { summary } = parseLines(result);
 
     expect(summary.autoRevealed).toEqual([]);
@@ -566,10 +564,10 @@ describe('toolbx__search_tools auto-reveal (F1-02)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jira' },
-    })) as CallToolResult;
+    });
     const { summary } = parseLines(result);
 
     expect(summary.autoRevealed).toEqual([]);
@@ -590,10 +588,10 @@ describe('toolbx__search_tools auto-reveal (F1-02)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jir' },
-    })) as CallToolResult;
+    });
     const { summary } = parseLines(result);
 
     expect(summary.autoRevealed).toEqual([]);
@@ -635,10 +633,10 @@ describe('toolbx__search_tools auto-reveal (F1-02)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jira' },
-    })) as CallToolResult;
+    });
     const { summary } = parseLines(result);
 
     expect(summary.autoRevealed.length).toBe(3);
@@ -695,10 +693,10 @@ describe('toolbx__search_tools auto-reveal (F1-02)', () => {
     });
 
     const { client, closeAll } = await connect({ registry, bootstrap });
-    const result = (await client.callTool({
+    const result = await client.callTool({
       name: SEARCH_TOOLS_NAME,
       arguments: { query: 'jira' },
-    })) as CallToolResult;
+    });
     const { summary } = parseLines(result);
 
     expect(summary.autoRevealed).toEqual([]);

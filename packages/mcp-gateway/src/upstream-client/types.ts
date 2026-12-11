@@ -1,4 +1,4 @@
-import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import type { Client } from '@modelcontextprotocol/client';
 
 export type ListToolsResult = Awaited<ReturnType<Client['listTools']>>;
 export type CallToolResult = Awaited<ReturnType<Client['callTool']>>;

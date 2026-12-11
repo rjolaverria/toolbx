@@ -1,7 +1,9 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { CallToolRequestSchema, ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-
+import {
+  Client,
+  InMemoryTransport,
+  ProtocolError,
+  ProtocolErrorCode,
+} from '@modelcontextprotocol/client';
 import { createNoopLogger, getToolbxVersion } from '@toolbx/core';
 import { describe, expect, it } from 'vitest';
 
@@ -77,11 +79,11 @@ describe('lifecycle handlers — notifications/initialized', () => {
 describe('lifecycle handlers — pre-init guard', () => {
   it('rejects tools/call with InvalidRequest if invoked before initialized', () => {
     const session = createDownstreamSession('guard-test');
-    expect(() => requireReady(session)).toThrow(McpError);
+    expect(() => requireReady(session)).toThrow(ProtocolError);
     try {
       requireReady(session);
     } catch (error) {
-      expect((error as McpError).code).toBe(ErrorCode.InvalidRequest);
+      expect((error as ProtocolError).code).toBe(ProtocolErrorCode.InvalidRequest);
     }
   });
 
@@ -97,7 +99,7 @@ describe('lifecycle handlers — pre-init guard', () => {
       logger: createNoopLogger(),
       sessionId: 'pre-init',
       registerHandlers: (server, session) => {
-        server.setRequestHandler(CallToolRequestSchema, () => {
+        server.setRequestHandler('tools/call', () => {
           requireReady(session);
           return { content: [] };
         });
@@ -114,7 +116,7 @@ describe('lifecycle handlers — pre-init guard', () => {
     await client.connect(clientTransport);
 
     await expect(client.callTool({ name: 'whatever', arguments: {} })).rejects.toMatchObject({
-      code: ErrorCode.InvalidRequest,
+      code: ProtocolErrorCode.InvalidRequest,
     });
 
     await client.close();

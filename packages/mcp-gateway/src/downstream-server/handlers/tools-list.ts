@@ -1,6 +1,4 @@
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-
+import type { Server } from '@modelcontextprotocol/server';
 import type { SessionVisibility } from '@toolbx/core';
 
 import type { BootstrapToolRegistry } from '../../bootstrap-tools/index.js';
@@ -66,7 +64,7 @@ export function registerToolsListHandler(
 ): void {
   const { visibility, isDisclosureEnabled, isToolEnabled } = options;
 
-  server.setRequestHandler(ListToolsRequestSchema, () => {
+  server.setRequestHandler('tools/list', () => {
     requireReady(session);
     const bootstrapTools = bootstrap.list();
     const reserved = new Set(bootstrapTools.map((tool) => tool.name));

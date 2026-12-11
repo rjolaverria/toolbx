@@ -1,5 +1,4 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-
+import { Server } from '@modelcontextprotocol/server';
 import { getToolbxVersion, type Logger } from '@toolbx/core';
 
 import { registerLifecycleHandlers } from './handlers/lifecycle.js';

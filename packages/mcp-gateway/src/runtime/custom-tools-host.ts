@@ -1,11 +1,6 @@
-import { CallToolResultSchema, type Tool } from '@modelcontextprotocol/sdk/types.js';
-import type {
-  CustomToolExecutor,
-  Logger,
-  RegisteredToolView,
-  RouteResult,
-  RoutedCallToolResult,
-} from '@toolbx/core';
+import type { Tool } from '@modelcontextprotocol/server';
+import { CallToolResultSchema } from '@modelcontextprotocol/core';
+import type { CustomToolExecutor, Logger, RegisteredToolView, RouteResult } from '@toolbx/core';
 import {
   describeTool as defaultDescribeTool,
   digestToolSources,
@@ -125,7 +120,7 @@ function toRouteResult(
         },
       };
     }
-    return { kind: 'ok', result: parsed.data as RoutedCallToolResult };
+    return { kind: 'ok', result: parsed.data };
   }
   if (outcome.outcome === 'timeout') {
     return {

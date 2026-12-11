@@ -3,12 +3,11 @@
 // stdio upstream fixture, and asserts that `notifications/tools/list_changed`
 // fires on the calling session. Covers SPECS §4.8 acceptance criteria 8,
 // 9, 10, plus the M4-06 notification wiring.
-
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode } from '@modelcontextprotocol/sdk/types.js';
+import {
+  Client,
+  StreamableHTTPClientTransport,
+  ProtocolErrorCode,
+} from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BOOTSTRAP_TOOL_NAMES } from '@toolbx/mcp-gateway';
@@ -48,7 +47,7 @@ interface NotificationCounter {
 
 function attachToolsListChangedCounter(client: Client): NotificationCounter {
   let received = 0;
-  client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+  client.setNotificationHandler('notifications/tools/list_changed', () => {
     received += 1;
     return Promise.resolve();
   });
@@ -94,7 +93,7 @@ describe('progressive disclosure end-to-end', () => {
     );
     activeClients.add(client);
     const counter = attachToolsListChangedCounter(client);
-    await client.connect(new StreamableHTTPClientTransport(url) as Transport);
+    await client.connect(new StreamableHTTPClientTransport(url));
 
     // 1. With disclosure on and nothing revealed, tools/list returns only
     //    the bootstrap surface.
@@ -109,7 +108,7 @@ describe('progressive disclosure end-to-end', () => {
     await expect(
       client.callTool({ name: 'echo__echo', arguments: { message: 'no' } }),
     ).rejects.toMatchObject({
-      code: ErrorCode.InvalidRequest,
+      code: ProtocolErrorCode.InvalidRequest,
     });
 
     // 3. Search surfaces the matching upstream tool by name (acceptance
@@ -208,7 +207,7 @@ describe('progressive disclosure end-to-end', () => {
     );
     activeClients.add(client);
     const counter = attachToolsListChangedCounter(client);
-    await client.connect(new StreamableHTTPClientTransport(url) as Transport);
+    await client.connect(new StreamableHTTPClientTransport(url));
 
     // Disclosure on → bootstrap-only.
     {

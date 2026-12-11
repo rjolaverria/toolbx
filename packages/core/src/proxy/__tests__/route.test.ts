@@ -1,5 +1,11 @@
-import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
+import {
+  type CallToolResult,
+  ProtocolError,
+  ProtocolErrorCode,
+  SdkError,
+  SdkErrorCode,
+  type Tool,
+} from '@modelcontextprotocol/client';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { NamespaceOptions } from '../../namespace/index.js';
@@ -304,10 +310,10 @@ describe('routeToolCall', () => {
     });
   });
 
-  it('preserves the McpError code and data in the upstream_error payload', async () => {
+  it('preserves the ProtocolError code and data in the upstream_error payload', async () => {
     const jiraEntry = entry('jira', 'search');
     const registry = makeRegistry([jiraEntry]);
-    const mcpErr = new McpError(ErrorCode.InvalidParams, 'bad jql', { field: 'jql' });
+    const mcpErr = new ProtocolError(ProtocolErrorCode.InvalidParams, 'bad jql', { field: 'jql' });
     const jira = makeSession({ throwValue: mcpErr });
 
     const result = await routeToolCall({
@@ -325,10 +331,62 @@ describe('routeToolCall', () => {
       expect(result.error.tool).toBe('search');
       expect(result.error.message).toContain('bad jql');
       if (result.error.code === 'upstream') {
-        expect(result.error.upstreamCode).toBe(ErrorCode.InvalidParams);
+        expect(result.error.upstreamCode).toBe(ProtocolErrorCode.InvalidParams);
         expect(result.error.upstreamData).toEqual({ field: 'jql' });
       }
     }
+  });
+
+  it('preserves the numeric upstream code when the SDK connection closes', async () => {
+    const jira = makeSession({
+      throwValue: new SdkError(SdkErrorCode.ConnectionClosed, 'Connection closed'),
+    });
+
+    const result = await routeToolCall({
+      exposedName: 'jira__search',
+      args: undefined,
+      registry: makeRegistry([entry('jira', 'search')]),
+      sessions: makeSessions({ jira }),
+      namespacing: NS,
+    });
+
+    expect(result).toEqual({
+      kind: 'upstream_error',
+      error: {
+        code: 'upstream',
+        server: 'jira',
+        tool: 'search',
+        message: 'Connection closed',
+        upstreamCode: -32000,
+      },
+    });
+  });
+
+  it('preserves the numeric upstream code for an SDK timeout without a route timeout', async () => {
+    const timeout = 60_000;
+    const jira = makeSession({
+      throwValue: new SdkError(SdkErrorCode.RequestTimeout, 'Request timed out', { timeout }),
+    });
+
+    const result = await routeToolCall({
+      exposedName: 'jira__search',
+      args: undefined,
+      registry: makeRegistry([entry('jira', 'search')]),
+      sessions: makeSessions({ jira }),
+      namespacing: NS,
+    });
+
+    expect(result).toEqual({
+      kind: 'upstream_error',
+      error: {
+        code: 'upstream',
+        server: 'jira',
+        tool: 'search',
+        message: 'Request timed out',
+        upstreamCode: -32001,
+        upstreamData: { timeout },
+      },
+    });
   });
 
   it('coerces non-Error throws into upstream_error messages', async () => {

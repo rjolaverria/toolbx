@@ -2,7 +2,7 @@ import {
   OAuthClientInformationFullSchema,
   OAuthClientInformationSchema,
   OAuthTokensSchema,
-} from '@modelcontextprotocol/sdk/shared/auth.js';
+} from '@modelcontextprotocol/core';
 import { z } from 'zod';
 
 const OAuthClientInformationMixedSchema = z.union([

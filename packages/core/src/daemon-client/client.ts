@@ -1,6 +1,4 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { getToolbxVersion } from '../version.js';
 import { CONTROL_PLANE_HEADER, CONTROL_PLANE_MARKER } from '../serve-daemon/control-plane.js';
 
@@ -45,7 +43,8 @@ export function defaultConnectDaemonClientDeps(): ConnectDaemonClientDeps {
   return {
     buildTransport: (url, headers) =>
       new StreamableHTTPClientTransport(url, { requestInit: { headers } }),
-    buildClient: () => new Client(DAEMON_CLIENT_INFO, { capabilities: {} }),
+    buildClient: () =>
+      new Client(DAEMON_CLIENT_INFO, { capabilities: {}, versionNegotiation: { mode: 'legacy' } }),
   };
 }
 

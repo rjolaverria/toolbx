@@ -98,6 +98,27 @@ describe('runOAuthLogin', () => {
     expect(server.tokenGrants).toEqual(['authorization_code']);
   });
 
+  it('persists the validated issuer when the server sends it on the callback', async () => {
+    const server = await fakeServer({ authorizationIssuer: 'send' });
+    const store = new InMemoryTokenStore();
+    const result = await runOAuthLogin(baseInput(server, { tokenStore: store }));
+
+    expect(result).toEqual({ kind: 'success' });
+    const record = await store.read(SERVER_NAME);
+    expect(record?.tokens.issuer).toBe(server.url.origin);
+    expect(record?.clientInformation.issuer).toBe(server.url.origin);
+  });
+
+  it('stops before code exchange when a server advertising issuer support omits it', async () => {
+    const server = await fakeServer({ authorizationIssuer: 'omit' });
+    const store = new InMemoryTokenStore();
+    const result = await runOAuthLogin(baseInput(server, { tokenStore: store }));
+
+    expect(result.kind).toBe('failed');
+    expect(server.tokenGrants).toEqual([]);
+    expect(await store.read(SERVER_NAME)).toBeNull();
+  });
+
   it('discovers the authorization server once and reuses it across DCR, authorize, and exchange', async () => {
     const server = await fakeServer();
     const store = new InMemoryTokenStore();

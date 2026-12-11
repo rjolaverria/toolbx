@@ -1,4 +1,4 @@
-import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import type { Server } from '@modelcontextprotocol/server';
 import { createNoopLogger } from '@toolbx/core';
 import { describe, expect, it, vi } from 'vitest';
 
