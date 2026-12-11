@@ -34,12 +34,12 @@
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "0.0.54",
-    "@cfworker/json-schema": "^4.1.1",
+    "@cfworker/json-schema": "^4.1.8",
     "@toolbx/core": "workspace:^",
     "typescript": "^6.0.3",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^25.6.0"
+    "@types/node": "^25.9.13"
   }
 }
