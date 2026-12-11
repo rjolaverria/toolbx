@@ -58,3 +58,11 @@ spawns a child-process harness and re-imports modules from disk, so the packages
 must keep their real on-disk file layout — do not introduce a bundler that
 inlines `@toolbx/custom-tools` into a single file. See
 [`RELEASING.md`](./RELEASING.md) for how releases are cut.
+
+After `pnpm build`, run `bash scripts/verify-workspace-tarballs.sh` on Linux
+or macOS to install all four local tarballs in an isolated directory. This
+checks rewritten workspace versions, the installed `tlbx` entry point, config
+creation and validation, and importing a local custom tool. It does not publish
+anything. npm may fetch third-party dependencies; the CLI smoke commands use no
+external services. CI runs the same smoke on the advertised minimum Node version
+and Node 26, building first with the contributor toolchain.
